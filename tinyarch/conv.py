@@ -10,16 +10,34 @@ import torch.nn.functional as F
 
 
 def conv2d(x, w, b, padding=1):
-    """x: (B, C_in, H, W); w: (C_out, C_in, k, k); b: (C_out,). Stride 1.
-    Trả về (B, C_out, H_out, W_out), giống hệt F.conv2d(x, w, b, padding=padding).
+    B, C_in, H, W = x.shape
+    C_out, _, kH, kW = w.shape
 
-    Các bước:
-      1. cols = F.unfold(x, k, padding=padding)   -> (B, C_in*k*k, L): mỗi cột là một ô k x k
-      2. out  = w.reshape(C_out, -1) @ cols + b[:, None]   -> (B, C_out, L)  (b thành (C_out, 1) để cộng theo cột)
-      3. reshape về (B, C_out, H_out, W_out), với H_out = H + 2*padding - k + 1
-    """
-    # TODO-2 (conv2d): write your code here (see README).
-    raise NotImplementedError("TODO-2 (conv2d)")
+    # Trải các vùng ảnh thành các cột
+    x_cols = F.unfold(
+        x,
+        kernel_size=(kH, kW),
+        padding=padding
+    )
+
+    # Trải kernel thành ma trận
+    w_flat = w.reshape(C_out, -1)
+
+    # Nhân ma trận để tính convolution
+    out = w_flat @ x_cols
+
+    # Cộng bias nếu có
+    if b is not None:
+        out = out + b.reshape(1, C_out, 1)
+
+    # Tính kích thước đầu ra
+    H_out = H + 2 * padding - kH + 1
+    W_out = W + 2 * padding - kW + 1
+
+    # Đưa kết quả về dạng ảnh
+    out = out.reshape(B, C_out, H_out, W_out)
+
+    return out
 
 
 class MyConv2d(nn.Module):
